@@ -1,8 +1,12 @@
 # main.py
-from fastapi import FastAPI
+from fastapi import FastAPI, UploadFile, File
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
-from models import analyze_text
+from models import analyze_text, transcribe_audio
+import tempfile
+import os
+from pathlib import Path
+
 
 app = FastAPI(
     title="Emotion Safety Layer API",
@@ -37,6 +41,38 @@ def analyze(req: AnalyzeRequest):
     """
     result = analyze_text(req.text)
     return result
+
+@app.post("/analyze-audio")
+async def analyze_audio(file: UploadFile = File(...)):
+    """
+    Audio file (e.g., WAV/MP3) upload chesthe:
+    1) Whisper tho speech-to-text
+    2) Text meeda analyze_text()
+    3) Transcript + analysis return chestundi
+    """
+    # 1) temp file lo save cheyyadam
+    suffix = Path(file.filename).suffix or ".wav"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        audio_bytes = await file.read()
+        tmp.write(audio_bytes)
+        tmp_path = tmp.name
+
+    try:
+        # 2) Speech-to-text
+        transcript = transcribe_audio(tmp_path)
+
+        # 3) Sentiment/Toxicity analysis
+        analysis = analyze_text(transcript)
+
+        return {
+            "transcript": transcript,
+            "analysis": analysis
+        }
+    finally:
+        # 4) Clean up temp file
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
 
 """cd ~/emotion-vr-safety/backend
 source .venv/bin/activate

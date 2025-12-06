@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <title>Emotion Safety Layer – VR Safety Analyzer</title>
 
-  <!-- Optional: Google Font (needs internet, otherwise falls back) -->
+  <!-- Optional: Google Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
@@ -143,10 +143,23 @@
       box-shadow: 0 10px 25px rgba(56, 189, 248, 0.35);
     }
 
+    button.secondary {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      color: #e5e7eb;
+      box-shadow: none;
+      margin-left: 8px;
+    }
+
     button:hover {
       transform: translateY(-1px);
       box-shadow: 0 14px 35px rgba(56, 189, 248, 0.45);
       background: #0ea5e9;
+    }
+
+    button.secondary:hover {
+      background: rgba(15, 23, 42, 0.8);
+      box-shadow: 0 10px 20px rgba(15, 23, 42, 0.7);
     }
 
     button:active {
@@ -289,6 +302,20 @@
       gap: 6px;
       flex-wrap: wrap;
     }
+
+    .audio-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .audio-row input[type="file"] {
+      font-size: 0.75rem;
+      max-width: 280px;
+      color: #e5e7eb;
+    }
   </style>
 </head>
 <body>
@@ -298,10 +325,12 @@
         <div>
           <h1>Emotion Safety Layer <span class="tag">VR / Voice Safety</span></h1>
           <p class="subtitle">
-            Paste VR chat or voice transcript. The system will predict emotional risk and generate a safety score in real time.
+            Paste VR chat / transcript or upload an audio clip. The system predicts emotional risk and generates a safety score.
           </p>
         </div>
-        <span class="badge-small">Backend: 127.0.0.1:8000/analyze</span>
+        <span class="badge-small">
+          Backend: /analyze &nbsp;•&nbsp; /analyze-audio
+        </span>
       </div>
 
       <div class="grid">
@@ -314,10 +343,22 @@
 or
 &quot;Great match team, thanks for playing!&quot;"></textarea>
 
-          <button id="analyzeBtn" onclick="analyze()">
-            <span class="button-icon">⚡</span>
-            Analyze Safety
-          </button>
+          <div>
+            <button id="analyzeBtn" onclick="analyzeText()">
+              <span class="button-icon">⚡</span>
+              Analyze Text
+            </button>
+
+            <button id="audioBtn" class="secondary" onclick="analyzeAudio()">
+              <span class="button-icon">🎤</span>
+              Analyze Audio File
+            </button>
+          </div>
+
+          <div class="audio-row">
+            <input type="file" id="audioFile" accept="audio/*">
+            <span class="hint">Upload a short English audio clip (speech) to test speech-to-text + safety.</span>
+          </div>
 
           <div class="pill-row">
             <span class="pill" onclick="setSample('You are trash, just uninstall the game, noob.')">Toxic sample</span>
@@ -326,7 +367,7 @@ or
           </div>
 
           <p class="hint">
-            Hint: later this text will come automatically from speech-to-text running on VR voice chat.
+            Text can come from chat directly. Audio will be transcribed using Whisper and then analyzed.
           </p>
         </div>
 
@@ -341,7 +382,7 @@ or
               <div id="riskChip" class="risk-chip" style="display:none;">RISK</div>
             </div>
             <p class="hint" id="scoreHint">
-              Enter a message and click “Analyze Safety” to see emotional risk.
+              Enter a message or upload audio, then click analyze to see emotional risk.
             </p>
           </div>
 
@@ -354,22 +395,63 @@ or
 
       <div class="footer">
         <span>Prototype – Emotion & Toxicity based safety layer for immersive environments.</span>
-        <span>Designed for hackathon demo • MVP (Text-based)</span>
+        <span>MVP: Text + Audio (Whisper) • Local backend</span>
       </div>
     </div>
   </div>
 
   <script>
-    const API_URL = "http://127.0.0.1:8000/analyze";
+    const API_TEXT_URL = "http://127.0.0.1:8000/analyze";
+    const API_AUDIO_URL = "http://127.0.0.1:8000/analyze-audio";
 
     function setSample(text) {
       document.getElementById("inputText").value = text;
     }
 
-    async function analyze() {
+    function applyAnalysis(analysis, transcriptText) {
+      const scoreValue = document.getElementById("scoreValue");
+      const scoreHint = document.getElementById("scoreHint");
+      const riskChip = document.getElementById("riskChip");
+      const rawJson = document.getElementById("rawJson");
+      const scoreCard = document.getElementById("scoreCard");
+      const textArea = document.getElementById("inputText");
+
+      if (transcriptText) {
+        textArea.value = transcriptText;
+      }
+
+      const score = analysis.safety_score ?? "--";
+      const risk = (analysis.risk_level || "").toLowerCase();
+
+      scoreValue.innerHTML = `${score}<span class="unit">/ 100</span>`;
+
+      riskChip.style.display = "inline-block";
+      riskChip.className = "risk-chip";
+
+      if (risk === "low") {
+        riskChip.classList.add("risk-low");
+        riskChip.textContent = "LOW RISK";
+        scoreHint.textContent = "Environment looks emotionally safe. Normal conversation.";
+      } else if (risk === "medium") {
+        riskChip.classList.add("risk-medium");
+        riskChip.textContent = "MEDIUM RISK";
+        scoreHint.textContent = "Some stress or mild toxicity detected. Monitor this interaction.";
+      } else if (risk === "high") {
+        riskChip.classList.add("risk-high");
+        riskChip.textContent = "HIGH RISK";
+        scoreHint.textContent = "Strong negative emotion or toxicity detected. System should warn / auto-mute.";
+      } else {
+        riskChip.textContent = "UNKNOWN";
+        scoreHint.textContent = "Could not classify this message clearly.";
+      }
+
+      rawJson.textContent = JSON.stringify(analysis, null, 2);
+      scoreCard.style.opacity = "1";
+    }
+
+    async function analyzeText() {
       const textArea = document.getElementById("inputText");
       const btn = document.getElementById("analyzeBtn");
-      const scoreValue = document.getElementById("scoreValue");
       const scoreHint = document.getElementById("scoreHint");
       const riskChip = document.getElementById("riskChip");
       const rawJson = document.getElementById("rawJson");
@@ -383,56 +465,73 @@ or
 
       btn.disabled = true;
       btn.innerHTML = '<span class="button-icon">⏳</span>Analyzing...';
-
-      scoreHint.textContent = "Analyzing with emotion + toxicity models...";
+      scoreHint.textContent = "Analyzing text with emotion + toxicity models...";
       scoreCard.style.opacity = "0.65";
 
       try {
-        const response = await fetch(API_URL, {
+        const response = await fetch(API_TEXT_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text })
         });
 
         const data = await response.json();
-
-        // Score
-        const score = data.safety_score ?? "--";
-        const risk = (data.risk_level || "").toLowerCase();
-
-        scoreValue.innerHTML = `${score}<span class="unit">/ 100</span>`;
-
-        // Risk chip styling
-        riskChip.style.display = "inline-block";
-        riskChip.className = "risk-chip";
-        if (risk === "low") {
-          riskChip.classList.add("risk-low");
-          riskChip.textContent = "LOW RISK";
-          scoreHint.textContent = "Environment looks emotionally safe. Normal conversation.";
-        } else if (risk === "medium") {
-          riskChip.classList.add("risk-medium");
-          riskChip.textContent = "MEDIUM RISK";
-          scoreHint.textContent = "Some stress or mild toxicity detected. Monitor this interaction.";
-        } else if (risk === "high") {
-          riskChip.classList.add("risk-high");
-          riskChip.textContent = "HIGH RISK";
-          scoreHint.textContent = "Strong negative emotion or toxicity detected. System should warn / auto-mute.";
-        } else {
-          riskChip.textContent = "UNKNOWN";
-          scoreHint.textContent = "Could not classify this message clearly.";
-        }
-
-        // Raw JSON pretty print
-        rawJson.textContent = JSON.stringify(data, null, 2);
-
+        applyAnalysis(data, null);
       } catch (err) {
         console.error(err);
-        scoreHint.textContent = "Error while calling backend. Check if 127.0.0.1:8000 is running.";
+        scoreHint.textContent = "Error while calling text backend. Check if 127.0.0.1:8000 is running.";
         riskChip.style.display = "none";
         rawJson.textContent = "Error: " + err;
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span class="button-icon">⚡</span>Analyze Safety';
+        btn.innerHTML = '<span class="button-icon">⚡</span>Analyze Text';
+      }
+    }
+
+    async function analyzeAudio() {
+      const fileInput = document.getElementById("audioFile");
+      const btn = document.getElementById("audioBtn");
+      const scoreHint = document.getElementById("scoreHint");
+      const riskChip = document.getElementById("riskChip");
+      const rawJson = document.getElementById("rawJson");
+      const scoreCard = document.getElementById("scoreCard");
+
+      const file = fileInput.files[0];
+      if (!file) {
+        alert("Select an audio file first.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="button-icon">⏳</span>Analyzing Audio...';
+      scoreHint.textContent = "Uploading audio and running speech-to-text + safety analysis...";
+      scoreCard.style.opacity = "0.65";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await fetch(API_AUDIO_URL, {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await response.json();
+
+        // data = { transcript: "...", analysis: {...} }
+        const transcript = data.transcript || "";
+        const analysis = data.analysis || data;
+
+        applyAnalysis(analysis, transcript);
+        rawJson.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        console.error(err);
+        scoreHint.textContent = "Error while calling audio backend. Check if 127.0.0.1:8000 is running.";
+        riskChip.style.display = "none";
+        rawJson.textContent = "Error: " + err;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="button-icon">🎤</span>Analyze Audio File';
         scoreCard.style.opacity = "1";
       }
     }

@@ -4,6 +4,7 @@
 
 # NEW
 import transformers
+import whisper
 pipeline = transformers.pipeline
 
 
@@ -78,3 +79,18 @@ def analyze_text(text: str):
         "safety_score": round(safety_score, 2),
         "risk_level": risk_level,
     }
+
+
+
+# Load Whisper model once (small = ok on CPU, change to 'base' if slow/fast balance kavali)
+stt_model = whisper.load_model("small")
+
+
+def transcribe_audio(file_path: str) -> str:
+    """
+    Audio file path ichte, Whisper use chesi English transcript return chestundi.
+    """
+    result = stt_model.transcribe(file_path, language="en")
+    text = result.get("text", "").strip()
+    return text
+
