@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Emotion Safety Layer – VR Safety Analyzer</title>
+
+  <!-- Optional: Google Font (needs internet, otherwise falls back) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #191654, #43c6ac);
+      --card-bg: rgba(15, 23, 42, 0.92);
+      --text-main: #f9fafb;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.2);
+      --border-soft: rgba(148, 163, 184, 0.4);
+      --low: #22c55e;
+      --medium: #f97316;
+      --high: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 18px;
+      padding: 24px 26px 22px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(18px);
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 500;
+    }
+
+    .subtitle {
+      font-size: 0.82rem;
+      color: #cbd5f5;
+      margin-bottom: 10px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .header-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e5e7eb;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea::placeholder {
+      color: #94a3b8;
+      font-size: 0.85rem;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #0b1120;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.08s ease;
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.35);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 35px rgba(56, 189, 248, 0.45);
+      background: #0ea5e9;
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.9);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .button-icon {
+      font-size: 1rem;
+    }
+
+    .score-card {
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      padding: 12px 14px;
+      background: radial-gradient(circle at top left, rgba(148, 163, 255, 0.18), transparent 45%);
+      min-height: 130px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .score-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+
+    .score-main {
+      font-size: 2.1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .score-main span.unit {
+      font-size: 0.85rem;
+      color: #9ca3af;
+    }
+
+    .risk-chip {
+      align-self: flex-start;
+      margin-top: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .risk-low {
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--low);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+    }
+
+    .risk-medium {
+      background: rgba(249, 115, 22, 0.16);
+      color: var(--medium);
+      border: 1px solid rgba(249, 115, 22, 0.5);
+    }
+
+    .risk-high {
+      background: rgba(239, 68, 68, 0.16);
+      color: var(--high);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-top: 6px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      color: #e5e7eb;
+      cursor: pointer;
+    }
+
+    .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .raw-box {
+      margin-top: 10px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px dashed rgba(148, 163, 184, 0.6);
+      padding: 10px 12px;
+      max-height: 210px;
+      overflow: auto;
+      font-size: 0.78rem;
+      color: #e5e7eb;
+    }
+
+    .raw-box code {
+      white-space: pre;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+    }
+
+    .badge-small {
+      font-size: 0.7rem;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      color: #9ca3af;
+    }
+
+    .footer {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: #9ca3af;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header-row">
+        <div>
+          <h1>Emotion Safety Layer <span class="tag">VR / Voice Safety</span></h1>
+          <p class="subtitle">
+            Paste VR chat or voice transcript. The system will predict emotional risk and generate a safety score in real time.
+          </p>
+        </div>
+        <span class="badge-small">Backend: 127.0.0.1:8000/analyze</span>
+      </div>
+
+      <div class="grid">
+        <!-- LEFT SIDE: INPUT -->
+        <div>
+          <label for="inputText" class="score-title">Conversation / Transcript</label>
+          <textarea id="inputText"
+            placeholder="Example: 
+&quot;You are trash, shut up and leave this lobby.&quot;
+or
+&quot;Great match team, thanks for playing!&quot;"></textarea>
+
+          <button id="analyzeBtn" onclick="analyze()">
+            <span class="button-icon">⚡</span>
+            Analyze Safety
+          </button>
+
+          <div class="pill-row">
+            <span class="pill" onclick="setSample('You are trash, just uninstall the game, noob.')">Toxic sample</span>
+            <span class="pill" onclick="setSample('Nice game everyone, you all played really well!')">Positive sample</span>
+            <span class="pill" onclick="setSample('Stop targeting me, this is not fair at all!')">Frustrated sample</span>
+          </div>
+
+          <p class="hint">
+            Hint: later this text will come automatically from speech-to-text running on VR voice chat.
+          </p>
+        </div>
+
+        <!-- RIGHT SIDE: OUTPUT -->
+        <div>
+          <div class="score-card" id="scoreCard">
+            <div>
+              <p class="score-title">Safety Score</p>
+              <div class="score-main" id="scoreValue">
+                -- <span class="unit">/ 100</span>
+              </div>
+              <div id="riskChip" class="risk-chip" style="display:none;">RISK</div>
+            </div>
+            <p class="hint" id="scoreHint">
+              Enter a message and click “Analyze Safety” to see emotional risk.
+            </p>
+          </div>
+
+          <div class="raw-box">
+            <div class="score-title" style="margin-bottom:4px;">Raw model output</div>
+            <code id="rawJson">Waiting for first analysis…</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>Prototype – Emotion & Toxicity based safety layer for immersive environments.</span>
+        <span>Designed for hackathon demo • MVP (Text-based)</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000/analyze";
+
+    function setSample(text) {
+      document.getElementById("inputText").value = text;
+    }
+
+    async function analyze() {
+      const textArea = document.getElementById("inputText");
+      const btn = document.getElementById("analyzeBtn");
+      const scoreValue = document.getElementById("scoreValue");
+      const scoreHint = document.getElementById("scoreHint");
+      const riskChip = document.getElementById("riskChip");
+      const rawJson = document.getElementById("rawJson");
+      const scoreCard = document.getElementById("scoreCard");
+
+      const text = textArea.value.trim();
+      if (!text) {
+        alert("First enter some conversation text.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="button-icon">⏳</span>Analyzing...';
+
+      scoreHint.textContent = "Analyzing with emotion + toxicity models...";
+      scoreCard.style.opacity = "0.65";
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+
+        const data = await response.json();
+
+        // Score
+        const score = data.safety_score ?? "--";
+        const risk = (data.risk_level || "").toLowerCase();
+
+        scoreValue.innerHTML = `${score}<span class="unit">/ 100</span>`;
+
+        // Risk chip styling
+        riskChip.style.display = "inline-block";
+        riskChip.className = "risk-chip";
+        if (risk === "low") {
+          riskChip.classList.add("risk-low");
+          riskChip.textContent = "LOW RISK";
+          scoreHint.textContent = "Environment looks emotionally safe. Normal conversation.";
+        } else if (risk === "medium") {
+          riskChip.classList.add("risk-medium");
+          riskChip.textContent = "MEDIUM RISK";
+          scoreHint.textContent = "Some stress or mild toxicity detected. Monitor this interaction.";
+        } else if (risk === "high") {
+          riskChip.classList.add("risk-high");
+          riskChip.textContent = "HIGH RISK";
+          scoreHint.textContent = "Strong negative emotion or toxicity detected. System should warn / auto-mute.";
+        } else {
+          riskChip.textContent = "UNKNOWN";
+          scoreHint.textContent = "Could not classify this message clearly.";
+        }
+
+        // Raw JSON pretty print
+        rawJson.textContent = JSON.stringify(data, null, 2);
+
+      } catch (err) {
+        console.error(err);
+        scoreHint.textContent = "Error while calling backend. Check if 127.0.0.1:8000 is running.";
+        riskChip.style.display = "none";
+        rawJson.textContent = "Error: " + err;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="button-icon">⚡</span>Analyze Safety';
+        scoreCard.style.opacity = "1";
+      }
+    }
+  </script>
+</body>
+</html>
